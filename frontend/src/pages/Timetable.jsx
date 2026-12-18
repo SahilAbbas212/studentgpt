@@ -1,3 +1,4 @@
+import { useSettings } from "../context/SettingsContext";
 import { useState, useEffect } from "react";
 import DashboardLayout from "../layouts/DashboardLayout";
 import useSessionTracker from "../hooks/useSessionTracker";
@@ -7,12 +8,15 @@ import { motion } from "framer-motion";
 import { useNotifications } from "../context/NotificationContext";
 
 function Timetable() {
-  const { scheduleSessionReminders, requestPermission } = useNotifications();
+  const { scheduleSessionReminders } = useNotifications();
   useSessionTracker("Timetable");
 
   const [selectedSubjects, setSelectedSubjects] = useState([]);
   const [customSubject, setCustomSubject] = useState("");
-  const [hours, setHours] = useState(4);
+  const { settings } = useSettings();
+  const [hours, setHours] = useState(settings.studyGoal);
+  const [restoring, setRestoring] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [goal, setGoal] = useState("");
   const [syllabus, setSyllabus] = useState("");
   const [routine, setRoutine] = useState("");
@@ -32,12 +36,14 @@ function Timetable() {
         const data = await getSavedTimetable();
         if (data.timetable && data.timetable.length > 0) {
           setTimetable(data.timetable);
-          setTotalDays(data.timetable.length);
-          await requestPermission();
+          setTotalDays(new Set(data.timetable.map(t => t.day)).size);
+
           scheduleSessionReminders({ week: buildWeekMap(data.timetable) });
         }
       } catch (err) {
-        console.log("No saved timetable found");
+        setSaveMsg(err.message);
+      } finally {
+        setRestoring(false);
       }
     };
     loadSaved();
@@ -79,23 +85,41 @@ function Timetable() {
       const timetableData = data?.timetable || [];
       setTimetable(timetableData);
       setTotalDays(data?.total_days || 7);
-      await requestPermission();
+
       scheduleSessionReminders({ week: buildWeekMap(timetableData) });
     } catch (error) {
-      console.log(error);
-      alert("Failed to generate timetable");
+      alert(error.message);
     }
     setLoading(false);
   };
 
+  const addSession = event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const subject = form.get("subject").trim();
+    if (!subject) return;
+    const next = [...timetable, {
+      subject, topic: form.get("topic").trim(), day: form.get("day"),
+      time: form.get("time"), priority: "Medium", completed: false
+    }];
+    setTimetable(next);
+    setTotalDays(new Set(next.map(item => item.day)).size);
+    setSaveMsg("Save timetable to keep changes");
+    event.currentTarget.reset();
+  };
+
   const handleSave = async () => {
+    setSaving(true);
     try {
       await saveTimetable(timetable);
+      scheduleSessionReminders({week: buildWeekMap(timetable)});
       setSaveMsg("✅ Timetable saved!");
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
-      setSaveMsg("❌ Save failed");
+      setSaveMsg("Save failed. " + err.message);
       setTimeout(() => setSaveMsg(""), 3000);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -108,7 +132,8 @@ function Timetable() {
   const buildWeekMap = (flat) => {
     const map = {};
     flat.forEach(session => {
-      const day = session.day?.trim().toLowerCase();
+      if (session.completed) return;
+      const day = session.day?.toLowerCase().match(/monday|tuesday|wednesday|thursday|friday|saturday|sunday/)?.[0];
       if (!day) return;
       if (!map[day]) map[day] = [];
       map[day].push(session);
@@ -142,13 +167,13 @@ function Timetable() {
   return (
     <DashboardLayout>
       <div className="relative max-w-[1700px] mx-auto px-6 py-12">
-        <div className="absolute -top-20 -left-20 w-96 h-96 bg-cyan-500/20 blur-[120px] rounded-full" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-purple-500/20 blur-[140px] rounded-full" />
+        <div className="pointer-events-none absolute -top-20 -left-20 w-96 h-96 bg-cyan-500/20 blur-[120px] rounded-full" />
+        <div className="pointer-events-none absolute bottom-0 right-0 w-[500px] h-[500px] bg-purple-500/20 blur-[140px] rounded-full" />
 
         {/* HERO */}
         <div className="flex justify-between items-center flex-wrap gap-10 mb-16">
           <div>
-            <h1 className="text-7xl font-black bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500 text-transparent bg-clip-text">
+            <h1 className="text-4xl sm:text-6xl font-black bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500 text-transparent bg-clip-text">
               AI Study Planner
             </h1>
             <p className="text-slate-400 text-xl mt-4">Personal AI academic productivity system</p>
@@ -156,29 +181,45 @@ function Timetable() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             <div className="glass p-6 rounded-3xl text-center">
               <FaClock className="text-cyan-400 text-4xl mx-auto mb-4" />
-              <h2 className="text-4xl font-black text-white">42h</h2>
-              <p className="text-slate-400">Study Hours</p>
+              <h2 className="text-4xl font-black text-white">{totalDays}</h2>
+              <p className="text-slate-400">Plan days</p>
             </div>
             <div className="glass p-6 rounded-3xl text-center">
               <FaBrain className="text-purple-400 text-4xl mx-auto mb-4" />
-              <h2 className="text-4xl font-black text-white">92%</h2>
-              <p className="text-slate-400">Focus</p>
+              <h2 className="text-4xl font-black text-white">{timetable.length}</h2>
+              <p className="text-slate-400">Sessions</p>
             </div>
             <div className="glass p-6 rounded-3xl text-center">
               <FaFire className="text-pink-400 text-4xl mx-auto mb-4" />
-              <h2 className="text-4xl font-black text-white">14</h2>
-              <p className="text-slate-400">Streak</p>
+              <h2 className="text-4xl font-black text-white">{timetable.filter(t => t.completed).length}</h2>
+              <p className="text-slate-400">Completed</p>
             </div>
             <div className="glass p-6 rounded-3xl text-center">
               <FaBolt className="text-yellow-300 text-4xl mx-auto mb-4" />
-              <h2 className="text-4xl font-black text-white">87%</h2>
-              <p className="text-slate-400">Productivity</p>
+              <h2 className="text-4xl font-black text-white">{new Set(timetable.map(t => t.subject)).size}</h2>
+              <p className="text-slate-400">Subjects</p>
             </div>
           </div>
         </div>
 
+        {!timetable.length && saveMsg && <p role="alert">{saveMsg}</p>}
+        {restoring ? <p role="status">Loading saved plan…</p> : (
+          <form onSubmit={addSession} className="glass rounded-3xl mb-8 p-5 space-y-3">
+            <h2 className="text-xl font-bold text-cyan-500">Add a study session</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input className="input" required name="subject" aria-label="Session subject" placeholder="Subject" maxLength={100} />
+              <input className="input" name="topic" aria-label="Session topic" placeholder="Topic (optional)" maxLength={300} />
+              <select className="input" name="day" aria-label="Session day">
+                {[...new Set([...days, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])].map(day => <option key={day}>{day}</option>)}
+              </select>
+              <input className="input" required name="time" aria-label="Session time" type="time" defaultValue="16:00" />
+            </div>
+            <button disabled={loading || saving} className="gradient-btn px-5 py-3 rounded-xl">Add session</button>
+          </form>
+        )}
+
         {/* INPUT PANEL — only show if no timetable loaded */}
-        {timetable.length === 0 && (
+        {!restoring && timetable.length === 0 && (
           <div className="glass border border-cyan-500/20 rounded-[2.5rem] p-10 mb-16 shadow-[0_0_50px_rgba(34,211,238,0.08)]">
 
             <h2 className="text-3xl font-black text-cyan-400 mb-6">📚 Select Subjects</h2>
@@ -310,7 +351,7 @@ function Timetable() {
             {/* SAVE / NEW BUTTONS */}
             <div className="flex items-center gap-4 mb-8 flex-wrap">
               <button
-                onClick={handleSave}
+                disabled={saving} onClick={handleSave}
                 className="px-8 py-3 rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 text-white font-bold hover:scale-105 transition-all"
               >
                 💾 Save Timetable
@@ -367,6 +408,13 @@ function Timetable() {
                             <span className={`text-xs font-bold ${getPriorityColor(task.priority)}`}>
                               ⭐ {task.priority}
                             </span>
+                            <label className="flex gap-2 items-center mt-3 text-white">
+                              <input type="checkbox" disabled={saving} checked={!!task.completed} onChange={() => {
+                                setTimetable(items => items.map(item => item === task ? {...item, completed: !item.completed} : item));
+                                setSaveMsg("Save timetable to keep changes");
+                              }} />
+                              Completed
+                            </label>
                           </motion.div>
                         ))
                       ) : (
@@ -384,7 +432,7 @@ function Timetable() {
 
         {/* AI RECOMMENDATIONS */}
         <div className="glass mt-16 p-10 rounded-[2.5rem]">
-          <h2 className="text-4xl font-black text-cyan-400 mb-8">🧠 AI Recommendations</h2>
+          <h2 className="text-4xl font-black text-cyan-400 mb-8">🧠 Study tips</h2>
           <div className="grid md:grid-cols-3 gap-6">
             <div className="bg-cyan-500/10 border border-cyan-500/20 p-6 rounded-3xl text-white">
               ✅ Revise weak subjects every 2 days

@@ -1,29 +1,40 @@
-from fastapi import APIRouter, Depends, Request, HTTPException
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from jose import jwt
-from app.ai.groq_service import generate_notes
-from app.database import get_db
-from app.models.user import SavedTimetable
-
 import json
 import re
 
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.ai.groq_service import generate_notes
+from app.api.auth import get_current_user
+from app.database import get_db
+from app.limits import throttle
+from app.models.user import SavedTimetable
+
 router = APIRouter()
 
-SECRET_KEY = "studentgptsecret"
-ALGORITHM = "HS256"
 
 class TimetableRequest(BaseModel):
     subjects: list[str]
-    hours_per_day: int
-    goal: str
-    syllabus: str
-    routine: str
+    hours_per_day: int = Field(ge=1, le=24)
+    goal: str = Field(max_length=500)
+    syllabus: str = Field(max_length=10000)
+    routine: str = Field(max_length=1000)
     preferences: list[str]
 
+
+class Task(BaseModel):
+    day: str
+    subject: str
+    topic: str = ""
+    time: str
+    priority: str
+    completed: bool = False
+
+
 class SaveTimetableRequest(BaseModel):
-    timetable: list
+    timetable: list[Task] = Field(max_length=500)
+
 
 def extract_json(text):
     match = re.search(r"\[.*\]", text, re.DOTALL)
@@ -31,52 +42,36 @@ def extract_json(text):
         return match.group(0)
     return "[]"
 
+
 def extract_days_from_goal(goal: str) -> int:
     match = re.search(r"(\d+)\s*day", goal, re.IGNORECASE)
     if match:
-        days = int(match.group(1))
-        return min(days, 30)
+        days = int(match.group(1)[:3])
+        return max(1, min(days, 30))
     return 7
 
+
 def get_day_name(day_index: int) -> str:
-    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    days = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ]
     return days[day_index % 7]
 
-def fallback_timetable(total_days: int = 7, hours: int = 4):
-    subjects_cycle = ["Math", "Physics", "Revision", "English", "Computer"]
-    topics_cycle   = [
-        "Chapter 1 - Introduction",
-        "Chapter 2 - Core Concepts",
-        "Review previous topics",
-        "Chapter 3 - Advanced",
-        "Practice Problems",
-    ]
-    result = []
-    for i in range(total_days):
-        day_label = f"Day {i+1} ({get_day_name(i)})"
-        result.append({
-            "day"     : day_label,
-            "subject" : subjects_cycle[i % len(subjects_cycle)],
-            "topic"   : topics_cycle[i % len(topics_cycle)],
-            "time"    : "4:00 PM - 6:00 PM",
-            "priority": "High",
-        })
-        if hours > 2:
-            end_hour = 6 + (hours - 2)
-            result.append({
-                "day"     : day_label,
-                "subject" : subjects_cycle[(i + 1) % len(subjects_cycle)],
-                "topic"   : topics_cycle[(i + 1) % len(topics_cycle)],
-                "time"    : f"7:00 PM - {6 + (hours - 2)}:00 PM" if end_hour <= 12 else f"7:00 PM - {end_hour - 12}:00 AM",
-                "priority": "Medium",
-            })
-    return result
 
 @router.post("/")
-async def generate_timetable(data: TimetableRequest):
+def generate_timetable(data: TimetableRequest, user=Depends(get_current_user)):
+    throttle("generation", user.id, 15)
 
     total_days = extract_days_from_goal(data.goal)
-    day_list   = ", ".join([f"Day {i+1} ({get_day_name(i)})" for i in range(total_days)])
+    day_list = ", ".join(
+        [f"Day {i + 1} ({get_day_name(i)})" for i in range(total_days)]
+    )
 
     prompt = f"""You are StudentGPT, an expert AI academic planner.
 
@@ -175,61 +170,38 @@ FINAL CHECK BEFORE RETURNING:
 - Every day from Day 1 to Day {total_days} must appear
 - Return ONLY the JSON array"""
 
+    raw = generate_notes(prompt)
     try:
-        raw_response = generate_notes(prompt)
-        print("\nRAW RESPONSE:\n", raw_response[:500])
-
-        raw_response = raw_response.replace("```json", "").replace("```", "").strip()
-        clean_json   = extract_json(raw_response)
-
-        print("\nCLEAN JSON:\n", clean_json[:300])
-
-        timetable = json.loads(clean_json)
-
-        if not timetable:
-            timetable = fallback_timetable(total_days, data.hours_per_day)
-
-        return {"timetable": timetable, "total_days": total_days}
-
-    except Exception as e:
-        print("TIMETABLE ERROR:", e)
-        return {"timetable": fallback_timetable(total_days, data.hours_per_day), "total_days": total_days}
+        tasks = [Task.model_validate(item) for item in json.loads(extract_json(raw))]
+        if len({task.day for task in tasks}) != total_days:
+            raise ValueError
+        return {"timetable": tasks, "total_days": total_days}
+    except (ValueError, TypeError):
+        raise HTTPException(502, "Incomplete study plan. Try fewer days.")
 
 
 @router.post("/save")
-def save_timetable(data: SaveTimetableRequest, request: Request, db: Session = Depends(get_db)):
-    try:
-        auth = request.headers.get("Authorization", "")
-        token = auth.replace("Bearer ", "")
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("user_id")
-        if not user_id:
-            raise HTTPException(status_code=401, detail="Invalid token")
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
+def save_timetable(
+    data: SaveTimetableRequest,
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = user.id
     existing = db.query(SavedTimetable).filter_by(user_id=user_id).first()
     if existing:
-        existing.timetable_data = data.timetable
+        existing.timetable_data = data.model_dump()["timetable"]
     else:
-        db.add(SavedTimetable(user_id=user_id, timetable_data=data.timetable))
+        db.add(
+            SavedTimetable(
+                user_id=user_id, timetable_data=data.model_dump()["timetable"]
+            )
+        )
     db.commit()
     return {"message": "Saved"}
 
 
 @router.get("/saved")
-def get_saved(request: Request, db: Session = Depends(get_db)):
-    try:
-        auth = request.headers.get("Authorization", "")
-        token = auth.replace("Bearer ", "")
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("user_id")
-        if not user_id:
-            return {"timetable": None}
-    except Exception:
-        return {"timetable": None}
-
+def get_saved(user=Depends(get_current_user), db: Session = Depends(get_db)):
+    user_id = user.id
     saved = db.query(SavedTimetable).filter_by(user_id=user_id).first()
     return {"timetable": saved.timetable_data if saved else None}

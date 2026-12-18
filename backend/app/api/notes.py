@@ -1,14 +1,14 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.ai.groq_service import generate_notes
-from app.database import SessionLocal
-from app.models.analytics import Analytics
 
 router = APIRouter()
 
+
 class NotesRequest(BaseModel):
-    text: str
+    text: str = Field(max_length=20000, pattern=r"\S")
+
 
 @router.post("/")
 def create_notes(data: NotesRequest):
@@ -59,24 +59,4 @@ TEXT:
     # GENERATE NOTES
     notes = generate_notes(prompt)
 
-    # SAVE ANALYTICS
-    db = SessionLocal()
-
-    try:
-        activity = Analytics(
-            feature="Notes",
-            minutes=10
-        )
-
-        db.add(activity)
-        db.commit()
-
-    except Exception as e:
-        print("Analytics save error:", e)
-
-    finally:
-        db.close()
-
-    return {
-        "notes": notes
-    }
+    return {"notes": notes}

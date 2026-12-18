@@ -1,3 +1,4 @@
+import { useSettings } from "./SettingsContext";
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
 const NotificationContext = createContext({
@@ -13,6 +14,7 @@ const NotificationContext = createContext({
 });
 
 export function NotificationProvider({ children }) {
+  const { settings } = useSettings();
   const [permission, setPermission] = useState(
     typeof Notification !== "undefined" ? Notification.permission : "default"
   );
@@ -60,18 +62,18 @@ export function NotificationProvider({ children }) {
 
   const sendBrowserNotification = useCallback((title, body, icon = "/favicon.ico") => {
     if (typeof Notification === "undefined") return;
-    if (permission !== "granted") return;
+    if (Notification.permission !== "granted" || !settings.notifications) return;
     const notif = new Notification(title, { body, icon, badge: "/favicon.ico" });
     notif.onclick = () => { window.focus(); notif.close(); };
     setTimeout(() => notif.close(), 8000);
-  }, [permission]);
+  }, [permission, settings.notifications]);
 
   const scheduleSessionReminders = useCallback((timetable) => {
     scheduledTimers.current.forEach(clearTimeout);
     scheduledTimers.current = [];
     timetableRef.current = timetable;
 
-    if (!timetable || !timetable.week) return;
+    if (!settings.notifications || !timetable || !timetable.week) return;
 
     const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
     const todayName = dayNames[new Date().getDay()];
@@ -110,7 +112,7 @@ export function NotificationProvider({ children }) {
       if (msUntilSession > 0) {
         const t2 = setTimeout(() => {
           const title = `📚 Study time! ${session.subject}`;
-          const body = `Topic: ${session.topic}\nDuration: ${session.duration} • Priority: ${session.priority}`;
+          const body = `Topic: ${session.topic}\nTime: ${session.time} • Priority: ${session.priority}`;
           sendBrowserNotification(title, body);
           addNotification({
             type: "session_start",
@@ -128,6 +130,7 @@ export function NotificationProvider({ children }) {
   }, [sendBrowserNotification, addNotification]);
 
   useEffect(() => {
+    if (timetableRef.current && settings.notifications) scheduleSessionReminders(timetableRef.current);
     const now = new Date();
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);

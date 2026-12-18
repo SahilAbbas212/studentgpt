@@ -1,20 +1,21 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+import re
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
 from app.ai.groq_service import generate_notes
 
-from app.database import SessionLocal
-from app.models.analytics import Analytics
-
 router = APIRouter()
 
+
 class FlashcardRequest(BaseModel):
-    text: str
+    text: str = Field(max_length=20000, pattern=r"\S")
+
 
 @router.post("/")
-async def create_flashcards(data: FlashcardRequest):
+def create_flashcards(data: FlashcardRequest):
 
-    text = data.text[:4000]
+    text = data.text[:5000]
 
     prompt = f"""
 Generate ONLY 10 concise educational flashcards.
@@ -37,18 +38,10 @@ Text:
 
     flashcards = generate_notes(prompt)
 
-    # SAVE ANALYTICS
-    db = SessionLocal()
-
-    activity = Analytics(
-        feature="Flashcards",
-        minutes=5
-    )
-
-    db.add(activity)
-    db.commit()
-    db.close()
-
+    cards = re.findall(r"^Q:\s*(.+?)\s*^A:\s*(.+?)(?=^Q:|\Z)", flashcards, re.M | re.S)
+    if len(cards) != 10 or any(not q.strip() or not a.strip() for q, a in cards):
+        raise HTTPException(502, "Invalid flashcards. Please retry.")
     return {
-        "flashcards": flashcards
+        "cards": [{"question": q.strip(), "answer": a.strip()} for q, a in cards],
+        "flashcards": flashcards,
     }

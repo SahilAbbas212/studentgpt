@@ -5,10 +5,11 @@ import {
 function FloatingPomodoro() {
 
     const {
-        timeLeft,
+        timeLeft, isRunning,
         mode
     } = usePomodoro();
 
+    if (!isRunning) return null;
     const mins =
         Math.floor(timeLeft / 60);
 
@@ -18,7 +19,7 @@ function FloatingPomodoro() {
     return (
 
         <div className="
-            fixed
+            pointer-events-none fixed
             bottom-6
             right-6
             z-50

@@ -1,25 +1,17 @@
-from pydantic_settings import BaseSettings
-from functools import lru_cache
+import os
 
-class Settings(BaseSettings):
-    DATABASE_URL: str = "sqlite:///./studentgpt.db"
-    SECRET_KEY: str = "your-secret-key-here"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    
-    GROQ_API_KEY: str = ""
-    GEMINI_API_KEY: str = ""
-    PINECONE_API_KEY: str = ""
-    PINECONE_ENVIRONMENT: str = "gcp-starter"
-    PINECONE_INDEX: str = "studentgpt"
-    
-    REDIS_URL: str = "redis://localhost:6379/0"
-    
-    class Config:
-        env_file = ".env"
+from dotenv import load_dotenv
 
-@lru_cache()
-def get_settings():
-    return Settings()
-
-settings = get_settings()
+load_dotenv()
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if len(SECRET_KEY.encode()) < 32:
+    raise RuntimeError("Set SECRET_KEY to at least 32 random bytes")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./studentgpt.db").replace(
+    "postgres://", "postgresql://", 1
+)
+ORIGINS = [
+    url.strip().rstrip("/")
+    for url in os.getenv("CORS_ORIGINS", "https://studentgpt-phi.vercel.app").split(",")
+]
+if "*" in ORIGINS:
+    raise RuntimeError("Use explicit CORS origins")

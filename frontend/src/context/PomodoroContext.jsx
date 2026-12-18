@@ -1,3 +1,5 @@
+import { useLocalState } from "../hooks/useLocalState";
+import { storageKey } from "../hooks/storage";
 import {
     createContext,
     useContext,
@@ -13,35 +15,33 @@ export const PomodoroProvider =
 
     const [studyMinutes,
     setStudyMinutes] =
-    useState(25);
+    useLocalState("timer_studyMinutes", 25);
 
     const [breakMinutes,
     setBreakMinutes] =
-    useState(5);
+    useLocalState("timer_breakMinutes", 5);
 
     const [timeLeft,
     setTimeLeft] =
-    useState(25 * 60);
+    useLocalState("timer_timeLeft", 25 * 60);
 
     const [isRunning,
     setIsRunning] =
-    useState(false);
+    useState(() => Boolean(localStorage.getItem(storageKey("pomodoroEndTime"))));
 
     const [mode,
     setMode] =
-    useState("Study");
+    useLocalState("timer_mode", "Study");
 
     const [task,
     setTask] =
-    useState("");
+    useLocalState("timer_task", "");
 
     const [sessions,
     setSessions] =
-    useState(0);
+    useLocalState("timer_sessions", 0);
 
-    const [endTime,
-    setEndTime] =
-    useState(null);
+    const [focusMinutes, setFocusMinutes] = useLocalState("timer_focusMinutes", 0);
 
     // ✅ START TIMER
 
@@ -51,10 +51,10 @@ export const PomodoroProvider =
             Date.now() +
             timeLeft * 1000;
 
-        setEndTime(end);
+
 
         localStorage.setItem(
-            "pomodoroEndTime",
+            storageKey("pomodoroEndTime"),
             end
         );
 
@@ -68,7 +68,7 @@ export const PomodoroProvider =
         setIsRunning(false);
 
         localStorage.removeItem(
-            "pomodoroEndTime"
+            storageKey("pomodoroEndTime")
         );
     };
 
@@ -79,7 +79,7 @@ export const PomodoroProvider =
         setIsRunning(false);
 
         localStorage.removeItem(
-            "pomodoroEndTime"
+            storageKey("pomodoroEndTime")
         );
 
         setMode("Study");
@@ -93,12 +93,13 @@ export const PomodoroProvider =
 
     useEffect(() => {
 
+        if (!isRunning) return;
         const interval =
             setInterval(() => {
 
                 const savedEndTime =
                     localStorage.getItem(
-                        "pomodoroEndTime"
+                        storageKey("pomodoroEndTime")
                     );
 
                 if (
@@ -107,7 +108,7 @@ export const PomodoroProvider =
                 ) {
 
                     const remaining =
-                        Math.floor(
+                        Math.ceil(
                             (
                                 savedEndTime -
                                 Date.now()
@@ -125,12 +126,13 @@ export const PomodoroProvider =
                                 "/bell.mp3"
                             );
 
-                        audio.play();
+                        audio.play().catch(() => {});
 
                         if (
                             mode === "Study"
                         ) {
 
+                            setFocusMinutes(prev => prev + studyMinutes);
                             setSessions(
                                 prev => prev + 1
                             );
@@ -151,7 +153,7 @@ export const PomodoroProvider =
                         }
 
                         localStorage.removeItem(
-                            "pomodoroEndTime"
+                            storageKey("pomodoroEndTime")
                         );
 
                         setIsRunning(false);
@@ -199,7 +201,7 @@ export const PomodoroProvider =
                 task,
                 setTask,
 
-                sessions,
+                sessions, focusMinutes,
 
                 startTimer,
                 pauseTimer,

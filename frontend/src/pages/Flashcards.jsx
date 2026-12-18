@@ -20,7 +20,7 @@ function Flashcards() {
 
   const [loading, setLoading] = useState(false);
   const [flipped, setFlipped] = useState(false);
-  const [mastered, setMastered] = useState([]);
+  const [mastered, setMastered] = useLocalState("flashcards_mastered", []);
 
   const [text, setText] = useLocalState("flashcards_input_text", "");
   const [cards, setCards] = useLocalState("flashcards_data", []);
@@ -32,8 +32,8 @@ function Flashcards() {
     try {
       const data = await uploadFile(file);
       setText(data.text);
-    } catch {
-      alert("Upload failed");
+    } catch (error) {
+      alert(error.message);
     }
   };
 
@@ -42,12 +42,7 @@ function Flashcards() {
     setLoading(true);
     try {
       const data = await generateFlashcards(text);
-      const rawCards = data.flashcards.split("Q:").filter(Boolean);
-      const formattedCards = rawCards.map((card) => {
-        const parts = card.split("A:");
-        return { question: parts[0]?.trim(), answer: parts[1]?.trim() };
-      });
-      setCards(formattedCards);
+      setCards(data.cards);
       setCurrent(0);
       setFlipped(false);
       setMastered([]);

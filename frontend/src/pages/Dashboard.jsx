@@ -17,6 +17,7 @@ function Dashboard() {
     total_quizzes: 0,
     subject_data: []
   });
+  const [failed,setFailed] = useState(false);
   const [loadingStats, setLoadingStats] = useState(true);
   const [user, setUser] = useState(null);
   const [timeOfDay, setTimeOfDay] = useState("");
@@ -39,7 +40,7 @@ function Dashboard() {
         });
         setStats(res.data);
       } catch (err) {
-        console.error("Failed to load stats", err);
+        setFailed(true);
       } finally {
         setLoadingStats(false);
       }
@@ -89,7 +90,7 @@ function Dashboard() {
   const statCards = [
     {
       icon: <FaClock />,
-      value: loadingStats ? "..." : `${stats.total_hours}h`,
+      value: failed ? "—" : loadingStats ? "..." : `${stats.total_hours}h`,
       label: "Study Hours",
       sub: "Total logged time",
       color: "text-cyan-500 dark:text-cyan-400",
@@ -99,7 +100,7 @@ function Dashboard() {
     },
     {
       icon: <FaBrain />,
-      value: loadingStats ? "..." : `${stats.avg_score}%`,
+      value: failed ? "—" : loadingStats ? "..." : `${stats.avg_score}%`,
       label: "Avg Quiz Score",
       sub: "Performance rating",
       color: "text-purple-500 dark:text-purple-400",
@@ -109,7 +110,7 @@ function Dashboard() {
     },
     {
       icon: <FaFire />,
-      value: loadingStats ? "..." : stats.total_quizzes,
+      value: failed ? "—" : loadingStats ? "..." : stats.total_quizzes,
       label: "Quizzes Taken",
       sub: "Completed sessions",
       color: "text-pink-500 dark:text-pink-400",
@@ -119,7 +120,7 @@ function Dashboard() {
     },
     {
       icon: <FaBolt />,
-      value: loadingStats ? "..." : stats.subject_data?.length || 0,
+      value: failed ? "—" : loadingStats ? "..." : stats.subject_data?.length || 0,
       label: "Subjects Studied",
       sub: "Unique subjects",
       color: "text-amber-500 dark:text-amber-400",
@@ -131,6 +132,7 @@ function Dashboard() {
 
   const getInsights = () => {
     const insights = [];
+    if (failed || loadingStats) return [];
     if (stats.avg_score >= 80) {
       insights.push({ icon: "🏆", color: "text-cyan-600 dark:text-cyan-400", bg: "bg-cyan-50 dark:bg-cyan-500/10", border: "border-cyan-200 dark:border-cyan-500/20", text: `Great job! Your avg quiz score is ${stats.avg_score}%`, label: "Performance" });
     } else if (stats.avg_score > 0) {
@@ -153,6 +155,7 @@ function Dashboard() {
 
   return (
     <DashboardLayout>
+      {failed && <p role="alert">Analytics unavailable. Refresh to retry.</p>}
       <div className="px-3 sm:px-6 py-4 sm:py-8 max-w-7xl mx-auto w-full">
 
         {/* HERO */}
@@ -188,7 +191,7 @@ function Dashboard() {
                 <div key={i} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
                   <span className={`text-base sm:text-lg ${s.color}`}>{s.icon}</span>
                   <div>
-                    <div className="font-black text-slate-900 dark:text-white text-base sm:text-lg leading-none">{loadingStats ? "..." : s.value}</div>
+                    <div className="font-black text-slate-900 dark:text-white text-base sm:text-lg leading-none">{failed ? "—" : loadingStats ? "..." : s.value}</div>
                     <div className="text-slate-400 text-[10px] sm:text-xs mt-0.5">{s.label}</div>
                   </div>
                 </div>
@@ -266,9 +269,9 @@ function Dashboard() {
         >
           <div className="flex items-center gap-2 mb-4 sm:mb-6">
             <span>🧠</span>
-            <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white">AI Insights</h2>
+            <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white">Study insights</h2>
             <span className="ml-2 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-[10px] sm:text-xs font-black">
-              LIVE
+              SUMMARY
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">

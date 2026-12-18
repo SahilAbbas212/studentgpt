@@ -9,7 +9,7 @@ import { useLocalState } from "../hooks/useLocalState";
 function Quiz() {
   useSessionTracker("Quiz");
 
-  const [text, setText] = useState("");
+  const [text, setText] = useLocalState("quiz_input_text", "");
   const [loading, setLoading] = useState(false);
 
   const [difficulty, setDifficulty] = useLocalState("quiz_difficulty", "easy");
@@ -21,12 +21,13 @@ function Quiz() {
   const [timeLeft, setTimeLeft] = useLocalState("quiz_time_left", 300);
 
   useEffect(() => {
-    if (quiz.length === 0 || timeLeft <= 0) return;
+    if (!quiz.length || showScore) return;
+    if (timeLeft <= 0) { calculateScore(); return; }
     const timer = setInterval(() => {
       setTimeLeft((prev) => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [quiz, timeLeft]);
+  }, [quiz, timeLeft, showScore]);
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -34,8 +35,8 @@ function Quiz() {
     try {
       const data = await uploadFile(file);
       setText(data?.text || "");
-    } catch {
-      alert("Upload failed");
+    } catch (error) {
+      alert(error.message);
     }
   };
 
@@ -50,7 +51,7 @@ function Quiz() {
       setShowScore(false);
       setTimeLeft(count * 60);
     } catch (error) {
-      alert(error?.response?.data?.detail || "Quiz generation failed");
+      alert(error.message);
     }
     setLoading(false);
   };
@@ -68,7 +69,7 @@ function Quiz() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
     } catch (err) {
-      console.error("Failed to save quiz result", err);
+      alert("Result could not be saved. " + err.message);
     }
   };
 
@@ -146,7 +147,7 @@ function Quiz() {
                 {(q.options || []).map((option, i) => (
                   <button
                     key={i}
-                    onClick={() => handleAnswer(index, option)}
+                    disabled={showScore} onClick={() => handleAnswer(index, option)}
                     className={`w-full text-left p-5 rounded-2xl border transition-all text-lg ${
                       showScore && option === q.answer
                         ? "bg-green-500/20 border-green-400"
@@ -169,7 +170,7 @@ function Quiz() {
         </div>
 
         {quiz.length > 0 && !showScore && (
-          <button onClick={calculateScore} className="gradient-btn px-8 py-4 rounded-2xl text-xl font-bold mt-10">
+          <button disabled={showScore} onClick={calculateScore} className="gradient-btn px-8 py-4 rounded-2xl text-xl font-bold mt-10">
             Submit Quiz
           </button>
         )}

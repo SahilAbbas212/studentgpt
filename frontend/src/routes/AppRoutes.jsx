@@ -1,18 +1,19 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate }
 from "react-router-dom";
 
-import Login from "../pages/Login";
-import Register from "../pages/Register";
+const Login = lazy(() => import("../pages/Login"));
+const Register = lazy(() => import("../pages/Register"));
 
-import Dashboard from "../pages/Dashboard";
-import Notes from "../pages/Notes";
-import Quiz from "../pages/Quiz";
-import Flashcards from "../pages/Flashcards";
-import Chatbot from "../pages/Chatbot";
-import Analytics from "../pages/Analytics";
-import Timetable from "../pages/Timetable";
-import Settings from "../pages/Settings";
-import PomodoroPage from "../pages/PomodoroPage";
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Notes = lazy(() => import("../pages/Notes"));
+const Quiz = lazy(() => import("../pages/Quiz"));
+const Flashcards = lazy(() => import("../pages/Flashcards"));
+const Chatbot = lazy(() => import("../pages/Chatbot"));
+const Analytics = lazy(() => import("../pages/Analytics"));
+const Timetable = lazy(() => import("../pages/Timetable"));
+const Settings = lazy(() => import("../pages/Settings"));
+const PomodoroPage = lazy(() => import("../pages/PomodoroPage"));
 
 import ProtectedRoute from
 "../components/ProtectedRoute";
@@ -21,7 +22,7 @@ function AppRoutes() {
 
   return (
 
-    <Routes>
+    <Suspense fallback={<div role="status" className="p-8 text-cyan-500">Loading…</div>}><Routes>
 
       {/* ✅ PUBLIC ROUTES */}
 
@@ -143,7 +144,7 @@ function AppRoutes() {
         }
       />
 
-    </Routes>
+    </Routes></Suspense>
   );
 }
 

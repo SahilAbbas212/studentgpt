@@ -1,102 +1,53 @@
-from fastapi import (
-    APIRouter,
-    UploadFile,
-    File,
-    HTTPException
-)
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
-import os
-import traceback
+from fastapi import APIRouter, HTTPException, UploadFile
 
-from app.services.parser_service import (
-    parse_pdf,
-    parse_docx,
-    parse_pptx
-)
+from app.services.parser_service import parse_docx, parse_pdf, parse_pptx
 
 router = APIRouter()
+LIMIT = 10 * 1024 * 1024
+PARSERS = {
+    ".pdf": parse_pdf,
+    ".docx": parse_docx,
+    ".pptx": parse_pptx,
+    ".txt": lambda path: path.read_text(encoding="utf-8-sig"),
+}
 
-UPLOAD_DIR = "uploads"
-
-os.makedirs(
-    UPLOAD_DIR,
-    exist_ok=True
-)
 
 @router.post("/")
-async def upload_file(
-    file: UploadFile = File(...)
-):
-
+def upload_file(file: UploadFile):
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in PARSERS:
+        raise HTTPException(415, "Choose a PDF, DOCX, PPTX or UTF-8 text file.")
+    data = file.file.read(LIMIT + 1)
+    if len(data) > LIMIT:
+        raise HTTPException(413, "Files must be 10 MB or smaller.")
     try:
-
-        file_path = os.path.join(
-            UPLOAD_DIR,
-            file.filename
-        )
-
-        with open(file_path, "wb") as f:
-
-            content = await file.read()
-
-            f.write(content)
-
-        extracted_text = ""
-
-        if file.filename.endswith(".pdf"):
-
-            extracted_text = parse_pdf(
-                file_path
-            )
-
-        elif file.filename.endswith(".docx"):
-
-            extracted_text = parse_docx(
-                file_path
-            )
-
-        elif file.filename.endswith(".pptx"):
-
-            extracted_text = parse_pptx(
-                file_path
-            )
-
-        elif file.filename.endswith(".txt"):
-
-            with open(
-                file_path,
-                "r",
-                encoding="utf-8"
-            ) as f:
-
-                extracted_text = f.read()
-
-        else:
-
-            raise HTTPException(
-                status_code=400,
-                detail="Unsupported file type"
-            )
-
-        if not extracted_text.strip():
-
-            raise HTTPException(
-                status_code=400,
-                detail="No text extracted from file"
-            )
-
-        return {
-            "filename": file.filename,
-            "text": extracted_text[:5000],
-            "message":
-            "Uploaded successfully"
-        }
-
-    except Exception as e:
-
-        traceback.print_exc()
-
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / ("document" + suffix)
+            path.write_bytes(data)
+            if suffix in (".docx", ".pptx"):
+                with ZipFile(path) as archive:
+                    if (
+                        len(archive.infolist()) > 2000
+                        or sum(i.file_size for i in archive.infolist()) > 5 * LIMIT
+                    ):
+                        raise HTTPException(413, "Document expands beyond safe limits.")
+            if suffix == ".pdf" and not data.startswith(b"%PDF-"):
+                raise ValueError
+            text = PARSERS[suffix](path).strip()
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
-            status_code=400,
-            detail=str(e)
-        )
+            400, "Cannot read document. Check the format and remove encryption."
+        ) from None
+    if not text or "\x00" in text:
+        raise HTTPException(400, "No readable text. Scans require OCR first.")
+    return {
+        "filename": Path(file.filename).name,
+        "text": text[:5000],
+        "truncated": len(text) > 5000,
+    }

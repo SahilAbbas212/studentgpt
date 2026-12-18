@@ -1,3 +1,4 @@
+import { storageKey } from "../hooks/storage";
 import { createContext, useContext, useEffect, useState } from "react";
 
 const SettingsContext = createContext();
@@ -21,7 +22,7 @@ const defaultSettings = {
 export const SettingsProvider = ({ children }) => {
   const [settings, setSettings] = useState(() => {
     try {
-      const saved = localStorage.getItem("studentgpt_settings");
+      const saved = localStorage.getItem(storageKey("studentgpt_settings"));
       return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
     } catch {
       return defaultSettings;
@@ -30,7 +31,7 @@ export const SettingsProvider = ({ children }) => {
 
   useEffect(() => {
     try {
-      localStorage.setItem("studentgpt_settings", JSON.stringify(settings));
+      localStorage.setItem(storageKey("studentgpt_settings"), JSON.stringify(settings));
     } catch {}
   }, [settings]);
 

@@ -1,3 +1,4 @@
+import { storageKey } from "../hooks/storage";
 import DashboardLayout from "../layouts/DashboardLayout";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
@@ -109,7 +110,7 @@ function Settings() {
   const update = (key, value) => setSettings(prev => ({ ...prev, [key]: value }));
 
   const handleSave = () => {
-    localStorage.setItem("studentgpt_settings", JSON.stringify(settings));
+    localStorage.setItem(storageKey("studentgpt_settings"), JSON.stringify(settings));
     setSaved(true);
     setNotification("Settings saved successfully!");
     setTimeout(() => { setSaved(false); setNotification(""); }, 2500);
@@ -146,10 +147,10 @@ function Settings() {
   ];
 
   const statusCards = [
-    { label: "AI Engine",     value: "Groq Connected",                              gradient: "linear-gradient(135deg,#06b6d4,#3b82f6)", icon: <Cpu size={16} />,          color: "#06b6d4" },
-    { label: "Streaming",     value: settings?.streaming ? "Enabled" : "Disabled",  gradient: "linear-gradient(135deg,#a855f7,#ec4899)", icon: <Zap size={16} />,          color: "#a855f7" },
-    { label: "AI Memory",     value: settings?.adaptiveLearning ? "Adaptive Active" : "Disabled", gradient: "linear-gradient(135deg,#10b981,#06b6d4)", icon: <Database size={16} />, color: "#10b981" },
-    { label: "System Status", value: "Operational",                                 gradient: "linear-gradient(135deg,#f97316,#ef4444)", icon: <CheckCircle2 size={16} />, color: "#f97316" },
+    { label: "AI Engine",     value: "Groq",                              gradient: "linear-gradient(135deg,#06b6d4,#3b82f6)", icon: <Cpu size={16} />,          color: "#06b6d4" },
+    { label: "Tone", value: settings.aiTone,  gradient: "linear-gradient(135deg,#a855f7,#ec4899)", icon: <Zap size={16} />,          color: "#a855f7" },
+    { label: "Language", value: settings.language, gradient: "linear-gradient(135deg,#10b981,#06b6d4)", icon: <Database size={16} />, color: "#10b981" },
+    { label: "Preferences", value: "This browser",                                 gradient: "linear-gradient(135deg,#f97316,#ef4444)", icon: <CheckCircle2 size={16} />, color: "#f97316" },
   ];
 
   return (
@@ -223,7 +224,7 @@ function Settings() {
               style={{ background: "rgba(6,182,212,0.08)", border: "1px solid rgba(6,182,212,0.2)" }}
             >
               <Sparkles size={14} style={{ color: "#06b6d4" }} />
-              <span className="text-xs font-medium" style={{ color: "#06b6d4" }}>AI Personalization Active</span>
+              <span className="text-xs font-medium" style={{ color: "#06b6d4" }}>Chat preferences</span>
             </div>
           </div>
         </Card>
@@ -264,9 +265,7 @@ function Settings() {
                   options={["English", "Urdu", "Arabic", "French", "Spanish"]}
                 />
               </div>
-              <Row label="Streaming Responses" sublabel="Real-time AI typing effect">
-                <Toggle value={!!settings?.streaming} onChange={v => { update("streaming", v); playClick(); }} color="#06b6d4" />
-              </Row>
+
             </div>
           </Card>
 
@@ -320,7 +319,7 @@ function Settings() {
             <SectionHeader
               icon={<Target size={18} />}
               title="Study Preferences"
-              subtitle="Adaptive AI learning"
+              subtitle="Study targets"
               gradient="linear-gradient(135deg,#10b981,#06b6d4)"
             />
             <div className="space-y-4">
@@ -347,9 +346,7 @@ function Settings() {
                   options={["Mathematics", "Physics", "Biology", "Chemistry", "Computer Science", "English", "Urdu", "History"]}
                 />
               </div>
-              <Row label="Adaptive Learning" sublabel="AI adapts quizzes to your level">
-                <Toggle value={!!settings?.adaptiveLearning} onChange={v => { update("adaptiveLearning", v); playClick(); }} color="#10b981" />
-              </Row>
+
             </div>
           </Card>
 
@@ -362,7 +359,7 @@ function Settings() {
               gradient="linear-gradient(135deg,#f97316,#ec4899)"
             />
             <div className="space-y-4">
-              <Row label="Smart Notifications" sublabel="AI reminders & streak alerts">
+              <Row label="Smart Notifications" sublabel="Study session reminders">
                 <Toggle
                   value={!!settings?.notifications}
                   onChange={async v => {
@@ -378,7 +375,7 @@ function Settings() {
               <Row label="Sound Effects" sublabel="UI interaction sounds">
                 <Toggle value={!!settings?.soundEffects} onChange={v => { update("soundEffects", v); }} color="#f97316" />
               </Row>
-              <Row label="Voice Assistant" sublabel="AI voice guidance">
+              <Row label="Voice Assistant" sublabel="Read new chat answers aloud">
                 <div className="flex items-center gap-2">
                   {settings?.voiceAssistant
                     ? <Mic size={14} style={{ color: "#f97316" }} />
@@ -394,7 +391,7 @@ function Settings() {
                 <Shield size={16} style={{ color: "#10b981" }} />
                 <div>
                   <p className="text-xs font-bold text-white">Privacy & Security</p>
-                  <p className="text-xs" style={{ color: "rgba(148,163,184,0.5)" }}>End-to-end encrypted · Data never sold</p>
+                  <p className="text-xs" style={{ color: "rgba(148,163,184,0.5)" }}>Study drafts stay in this browser. AI requests send your input to Groq.</p>
                 </div>
                 <CheckCircle2 size={14} style={{ color: "#10b981", marginLeft: "auto" }} />
               </div>
