@@ -23,6 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: pip install -r backend/requirements.txt -r backend/requirements-test.txt
+      - run: python -m pip check
       - run: python -m pytest -q
         working-directory: backend
       - run: npm ci
@@ -48,3 +49,36 @@ jobs:
         with:
           name: frontend-build
           path: frontend/dist/
+
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated-ci-only
+          POSTGRES_DB: studentgpt_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d studentgpt_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt
+      - name: Verify login, planner and analytics across fresh API processes
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:isolated-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/studentgpt_test
+          PYTHONPATH: .
+        run: |
+          export SECRET_KEY="$(openssl rand -hex 32)"
+          export TEST_PASSWORD="$(openssl rand -hex 16)"
+          python tests/test_persistence.py write
+          python tests/test_persistence.py read

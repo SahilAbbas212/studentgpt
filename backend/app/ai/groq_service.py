@@ -18,10 +18,10 @@ def client():
 def generate_notes(prompt):
     try:
         response = client().chat.completions.create(
-            model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3,
-            max_tokens=8192,
+            max_completion_tokens=8192,
         )
     except RateLimitError:
         raise HTTPException(

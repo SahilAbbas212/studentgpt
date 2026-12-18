@@ -61,7 +61,7 @@ export CORS_ORIGINS=http://localhost:5173
 uvicorn app.main:app --port 8000
 ```
 
-For repeat sessions use a stable random SECRET_KEY in backend/.env. See backend/.env.example for the other server settings. Gmail SMTP needs EMAIL_USER and an app password in EMAIL_PASS for real signups. Generation requires GROQ_API_KEY. Never put provider credentials in frontend variables.
+For repeat sessions use a stable random SECRET_KEY in backend/.env. See backend/.env.example for the other server settings. For local development Gmail SMTP needs EMAIL_USER and an app password in EMAIL_PASS for real signups. Render Free blocks SMTP. Configure EMAIL_USER and the Gmail API variables in backend/.env.example for HTTPS delivery there. Render also requires a verified durable database URL. Generation requires GROQ_API_KEY. Never put provider credentials in frontend variables.
 
 In another terminal, run these commands from the repository root.
 

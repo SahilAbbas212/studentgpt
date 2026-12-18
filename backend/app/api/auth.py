@@ -23,6 +23,7 @@ from app.config import SECRET_KEY
 from app.database import Base, get_db
 from app.limits import throttle
 from app.models.user import User
+from app.services.gmail import send_message
 from app.utils.time import utc_now
 
 router = APIRouter()
@@ -109,8 +110,9 @@ def send_otp_email(to_email: str, name: str, otp: str):
     EMAIL_USER = os.getenv("EMAIL_USER")
     EMAIL_PASS = os.getenv("EMAIL_PASS")
 
-    if not EMAIL_USER or not EMAIL_PASS:
-        logger.error("EMAIL_USER or EMAIL_PASS not set in environment")
+    use_https = bool(os.getenv("GMAIL_REFRESH_TOKEN") or os.getenv("RENDER_SERVICE_ID"))
+    if not EMAIL_USER or (not use_https and not EMAIL_PASS):
+        logger.error("Missing email configuration")
         raise HTTPException(status_code=503, detail="Email service not configured")
 
     subject = "StudentGPT — Your Verification Code"
@@ -139,6 +141,9 @@ def send_otp_email(to_email: str, name: str, otp: str):
     msg["To"] = to_email
     msg.attach(MIMEText(html_body, "html"))
 
+    if use_https:
+        return send_message(msg)
+
     try:
         with smtplib.SMTP_SSL(
             "smtp.gmail.com", 465, timeout=12, context=ssl.create_default_context()
@@ -148,7 +153,7 @@ def send_otp_email(to_email: str, name: str, otp: str):
     except Exception:
         logger.warning("Authentication service event")
         raise HTTPException(
-            status_code=500, detail="Failed to send OTP email. Check email config."
+            status_code=503, detail="Email unavailable. Please retry later."
         )
 
 

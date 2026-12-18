@@ -11,3 +11,4 @@ python-multipart==0.0.36
 python-pptx==1.0.2
 SQLAlchemy==2.1.10
 uvicorn==0.58.0
+httpx==0.29.0

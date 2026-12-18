@@ -276,3 +276,54 @@ def test_notes_contract(headers):
     with patch("app.api.notes.generate_notes", return_value="sample"):
         result = client.post("/api/notes/", json={"text": "Motion"}, headers=headers)
         assert result.json() == {"notes": "sample"}
+
+
+def test_render_email(monkeypatch):
+    monkeypatch.setenv("RENDER_SERVICE_ID", "test")
+    monkeypatch.setenv("EMAIL_USER", "sender@example.com")
+    monkeypatch.setenv("EMAIL_PASS", "test-only")
+    monkeypatch.delenv("GMAIL_REFRESH_TOKEN", raising=False)
+    with patch("app.api.auth.smtplib.SMTP_SSL") as smtp:
+        with pytest.raises(HTTPException) as failure:
+            auth.send_otp_email("student@example.com", "Student", "123456")
+        assert failure.value.status_code == 503
+        smtp.assert_not_called()
+    for key in ("GMAIL_REFRESH_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
+        monkeypatch.setenv(key, "test-only")
+    with patch("app.services.gmail.httpx.Client") as mock:
+        post = mock.return_value.__enter__.return_value.post
+        post.return_value.raise_for_status.return_value.json.side_effect = [
+            {"access_token": "test-only"},
+            {"id": "accepted"},
+        ]
+        auth.send_otp_email("student@example.com", "Student", "123456")
+        assert post.call_count == 2
+        assert post.call_args.args[0].startswith("https://gmail.googleapis.com/")
+        post.side_effect = httpx.ConnectError("private")
+        with pytest.raises(HTTPException) as failure:
+            auth.send_otp_email("student@example.com", "Student", "123456")
+        assert (
+            failure.value.status_code == 503 and "private" not in failure.value.detail
+        )
+
+
+def test_postgres_driver():
+    from app.database import driver_url
+
+    for prefix in ("postgres://", "postgresql://"):
+        assert (
+            driver_url(prefix + "localhost/test")
+            == "postgresql+psycopg2://localhost/test"
+        )
+
+
+def test_groq_default_model(monkeypatch):
+    from app.ai import groq_service
+
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
+    with patch.object(groq_service, "client") as provider:
+        create = provider.return_value.chat.completions.create
+        create.return_value.choices = []
+        with pytest.raises(HTTPException):
+            groq_service.generate_notes("test")
+        assert create.call_args.kwargs["model"] == "openai/gpt-oss-20b"
