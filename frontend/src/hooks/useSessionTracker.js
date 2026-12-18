@@ -16,7 +16,7 @@ export default function useSessionTracker(pageName) {
         "/analytics/session-log",
         { page: pageName, duration_seconds: duration },
         { headers: { Authorization: `Bearer ${token}` } }
-      );
+      ).catch(() => console.warn("Study time could not be saved."));
     };
   }, [pageName]);
 }

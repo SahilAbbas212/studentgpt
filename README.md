@@ -12,16 +12,8 @@
 
 <br/>
 
-This repository contains the source code for **StudentGPT**, the most advanced AI academic productivity system. Built for students who refuse to be average, this full-stack application combines machine learning with seamless UX to supercharge studying, planning, and note-taking.
+StudentGPT combines document processing, AI-assisted practice, study planning and time tracking. See the [engineering review](REVIEW.md) for test evidence, current limits and release checks.
 
----
-
-## 📸 Platform Previews
-
-### 💻 Web Authentication
-<img width="930" height="433" alt="Screenshot 2026-10-31 174506" src="https://github.com/user-attachments/assets/4baf528b-f09d-43fb-aebe-8099c4ba4759" />
-
-### 📱 Mobile Experience & Features
 <table>
   <tr>
     <td align="center"><b>Light Mode Dashboard</b><br/><img width="540" alt="Dashboard" src="https://github.com/user-attachments/assets/babb0446-d113-48c3-b5b3-054eb6918303" /></td>
@@ -44,7 +36,7 @@ This repository contains the source code for **StudentGPT**, the most advanced A
 *   **AI Smart Notes:** Instantly transform PDF, DOCX, or pasted text into highly structured, premium study notes.
 *   **AI Quiz & Flashcard Generator:** Automatically generate interactive MCQs and digital flashcards from your study materials to test your knowledge.
 *   **Study Chatbot:** Get instant, detailed academic answers, language translations, and concept breakdowns directly from the built-in AI assistant.
-*   **Performance Analytics:** Real-time dashboard tracking total study hours, quiz scores, subject distribution, and focus streaks.
+*   **Performance Analytics:** View recorded study time, weekly activity and quiz scores.
 *   **AI Study Planner & Pomodoro:** Automatically schedule study routines based on your free time, track daily goals, and maintain focus with an integrated 25-minute Pomodoro timer.
 *   **Deep Customization:** Fully responsive mobile and desktop design featuring Dark Mode, customizable accent themes, and tailored AI response settings.
 
@@ -54,9 +46,29 @@ This repository contains the source code for **StudentGPT**, the most advanced A
 *   **Backend / AI:** FastAPI, Python
 *   **Deployment:** Vercel (Frontend), Hosted API (Backend)
 
-## 🚀 Installation
+## Local setup
 
-1. Clone the repository:
+Use Python 3.12 and Node 24. Start with a separate development database. Run the API from the backend directory so the SQLite path is predictable.
+
 ```bash
-git clone [https://github.com/SahilAbbas212/studentgpt.git](https://github.com/SahilAbbas212/studentgpt.git)
-cd studentgpt
+git clone https://github.com/SahilAbbas212/studentgpt.git
+cd studentgpt/backend
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export SECRET_KEY="$(openssl rand -hex 32)"
+export CORS_ORIGINS=http://localhost:5173
+uvicorn app.main:app --port 8000
+```
+
+For repeat sessions use a stable random SECRET_KEY in backend/.env. See backend/.env.example for the other server settings. For local development Gmail SMTP needs EMAIL_USER and an app password in EMAIL_PASS for real signups. Render Free blocks SMTP. Configure EMAIL_USER and the Gmail API variables in backend/.env.example for HTTPS delivery there. Render also requires a verified durable database URL. Generation requires GROQ_API_KEY. Never put provider credentials in frontend variables.
+
+In another terminal, run these commands from the repository root.
+
+```bash
+cd frontend
+npm ci
+VITE_API_URL=http://127.0.0.1:8000/api npm run dev -- --host localhost --port 5173 --strictPort
+```
+
+Visit http://localhost:5173. To run the isolated verification suite without SMTP or AI credentials, follow [REVIEW.md](REVIEW.md).

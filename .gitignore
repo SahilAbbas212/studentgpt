@@ -15,3 +15,9 @@ dist/
 .vscode/
 .idea/
 backend/uploads/
+evidence/
+.pytest_cache/
+.ruff_cache/
+.env.*
+!.env.example
+.venv/

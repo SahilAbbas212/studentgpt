@@ -1,8 +1,9 @@
+import { useSettings } from "../context/SettingsContext";
+import { storageKey } from "../hooks/storage";
 import ReactMarkdown from "react-markdown";
 import { useState, useRef, useEffect } from "react";
 import { askQuestion } from "../api/chatbotApi";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+
 import { motion, AnimatePresence } from "framer-motion";
 
 const ACCENT = {
@@ -13,9 +14,10 @@ const ACCENT = {
 };
 
 function ChatWindow() {
+  const { settings } = useSettings();
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("chatbot_messages")) || []; }
+    try { return JSON.parse(localStorage.getItem(storageKey("chatbot_messages"))) || []; }
     catch { return []; }
   });
   const [loading, setLoading] = useState(false);
@@ -28,7 +30,7 @@ function ChatWindow() {
   const inputRef = useRef();
 
   useEffect(() => {
-    localStorage.setItem("chatbot_messages", JSON.stringify(messages));
+    try { localStorage.setItem(storageKey("chatbot_messages"), JSON.stringify(messages)); } catch { alert("Chat storage full. Export important answers."); }
   }, [messages]);
 
   useEffect(() => {
@@ -55,6 +57,7 @@ function ChatWindow() {
       .trim();
 
   const handleSpeak = (text, index) => {
+    if (!window.speechSynthesis) return alert("Speech is unavailable on this device.");
     if (speakingIndex === index) {
       window.speechSynthesis.cancel();
       utterancesRef.current = [];
@@ -102,6 +105,7 @@ function ChatWindow() {
     if (!element) { setExportingIndex(null); return; }
 
     try {
+      const [{default: jsPDF}, {default: html2canvas}] = await Promise.all([import("jspdf"), import("html2canvas")]);
       // Save original styles
       const originalBg = element.style.background;
       const originalColor = element.style.color;
@@ -257,16 +261,19 @@ function ChatWindow() {
   };
 
   const handleAsk = async () => {
-    if (!question.trim()) return;
+    if (loading || !question.trim()) return;
     const currentQuestion = question;
     setLoading(true);
     setQuestion("");
     try {
-      const data = await askQuestion(currentQuestion);
-      const answer = data?.answer || data?.response || data?.message || "Sorry, I couldn't generate an answer.";
+      const data = await askQuestion(currentQuestion, settings);
+      const answer = data.answer;
+      if (!answer) throw new Error("No answer received.");
       setMessages(prev => [...prev, { question: currentQuestion, answer }]);
-    } catch {
-      setMessages(prev => [...prev, { question: currentQuestion, answer: "❌ Error connecting to AI. Please try again." }]);
+      if (settings.voiceAssistant) handleSpeak(answer, messages.length);
+    } catch (error) {
+      setQuestion(currentQuestion);
+      alert(error.message);
     }
     setLoading(false);
   };
@@ -383,7 +390,7 @@ function ChatWindow() {
                 </span>
               </div>
 
-              <ReactMarkdown
+              <ReactMarkdown disallowedElements={["img"]}
                 components={{
                   h1: ({ ...props }) => (
                     <h1 style={{ fontSize: "1.6rem", fontWeight: 800, background: `linear-gradient(135deg, ${ACCENT.violet}, ${ACCENT.amber})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", marginBottom: "1rem", marginTop: "1.5rem" }} {...props} />

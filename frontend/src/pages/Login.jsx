@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaEye, FaEyeSlash, FaRobot, FaBrain, FaBolt, FaBookOpen, FaTrophy, FaFire } from "react-icons/fa";
 import { loginUser } from "../api/authApi";
 
 const quotes = [
-  { text: "Discipline creates freedom. Every focused session builds the future version of you.", author: "StudentGPT AI" },
-  { text: "Focus is your competitive advantage in a distracted world.", author: "Deep Work" },
-  { text: "Small progress every day creates extraordinary results.", author: "Atomic Habits" },
-  { text: "Your future self is watching every decision you make today.", author: "StudentGPT AI" },
-  { text: "Consistency beats motivation when building greatness.", author: "StudentGPT AI" },
-  { text: "The best students master focus, not just information.", author: "StudentGPT AI" },
-  { text: "Deep work creates exceptional students.", author: "Cal Newport" },
-  { text: "Success is built one productive session at a time.", author: "StudentGPT AI" },
+  { text: "Discipline creates freedom. Every focused session builds the future version of you.", author: "Study tip" },
+  { text: "Focus is your competitive advantage in a distracted world.", author: "Study tip" },
+  { text: "Small progress every day creates extraordinary results.", author: "Study tip" },
+  { text: "Your future self is watching every decision you make today.", author: "Study tip" },
+  { text: "Consistency beats motivation when building greatness.", author: "Study tip" },
+  { text: "The best students master focus, not just information.", author: "Study tip" },
+  { text: "Deep work creates exceptional students.", author: "Study tip" },
+  { text: "Success is built one productive session at a time.", author: "Study tip" },
 ];
 
 const features = [
@@ -25,7 +25,6 @@ const features = [
 ];
 
 function Login() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -57,11 +56,11 @@ function Login() {
     setLoading(true);
     try {
       const data = await loginUser(email, password);
-    localStorage.setItem("token", data.token);
+      localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      navigate("/");
+      window.location.replace("/");
     } catch (error) {
-      alert("Invalid credentials");
+      alert(error.message);
     }
     setLoading(false);
   };
@@ -307,20 +306,6 @@ function Login() {
               <div className="flex-1 h-px bg-white/10" />
               <span className="text-slate-600 text-sm">OR</span>
               <div className="flex-1 h-px bg-white/10" />
-            </div>
-
-            {/* STATS ROW */}
-            <div className="grid grid-cols-3 gap-3 mb-8">
-              {[
-                { value: "10K+", label: "Students" },
-                { value: "98%", label: "Satisfaction" },
-                { value: "AI", label: "Powered" },
-              ].map((s, i) => (
-                <div key={i} className="text-center p-3 rounded-2xl bg-white/3 border border-white/5">
-                  <div className="text-lg font-black text-cyan-400">{s.value}</div>
-                  <div className="text-xs text-slate-500">{s.label}</div>
-                </div>
-              ))}
             </div>
 
             {/* REGISTER LINK */}

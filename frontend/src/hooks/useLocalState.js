@@ -1,6 +1,8 @@
+import { storageKey } from "../hooks/storage";
 import { useState, useEffect } from "react";
 
 export function useLocalState(key, defaultValue) {
+  key = storageKey(key);
   const [state, setState] = useState(() => {
     try {
       const saved = localStorage.getItem(key);

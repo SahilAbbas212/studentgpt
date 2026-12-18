@@ -446,7 +446,8 @@ function Sidebar({ closeSidebar }) {
 
                         onClick={() => {
 
-                            localStorage.clear();
+                            localStorage.removeItem("token");
+                            localStorage.removeItem("user");
 
                             window.location.href = "/login";
                         }}

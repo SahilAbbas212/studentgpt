@@ -1,5 +1,4 @@
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+
 import { useState, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -30,12 +29,12 @@ function Notes() {
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    setFileName(file.name);
     try {
       const data = await uploadFile(file);
+      setFileName(file.name);
       setText(data.text);
-    } catch {
-      alert("Upload failed");
+    } catch (error) {
+      alert(error.message);
     }
   };
 
@@ -45,8 +44,8 @@ function Notes() {
     try {
       const data = await generateNotes(text);
       setNotes(data.notes);
-    } catch {
-      alert("Notes generation failed");
+    } catch (error) {
+      alert(error.message);
     }
     setLoading(false);
   };
@@ -56,14 +55,16 @@ function Notes() {
   const exportPDF = async () => {
     const input = document.getElementById("notes-content");
     if (!input) return;
-    input.style.background = "white";
-    input.style.color = "black";
-    input.querySelectorAll("*").forEach((el) => {
-      el.style.color = "black";
-      el.style.background = "transparent";
-      el.style.textShadow = "none";
-    });
-    const canvas = await html2canvas(input, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+    try {
+    const [{default: jsPDF}, {default: html2canvas}] = await Promise.all([import("jspdf"), import("html2canvas")]);
+    const canvas = await html2canvas(input, { scale: 2, backgroundColor: "#ffffff", onclone: doc => {
+      const node = doc.getElementById("notes-content");
+      for (const el of [node, ...node.querySelectorAll("*")]) {
+        el.style.color = "black";
+        el.style.background = "white";
+        el.style.textShadow = "none";
+      }
+    }});
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF("p", "mm", "a4");
     const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -81,8 +82,7 @@ function Notes() {
       heightLeft -= pdfHeight;
     }
     pdf.save("StudentGPT-Notes.pdf");
-    input.style.background = "";
-    input.style.color = "";
+    } catch { alert("PDF export failed. Try shorter notes."); }
   };
 
   return (
@@ -145,6 +145,8 @@ function Notes() {
           {/* File upload zone */}
           <div
             onClick={() => fileRef.current.click()}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => { e.preventDefault(); handleFileUpload({ target: e.dataTransfer }); }}
             className="relative mb-6 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-300 flex flex-col items-center justify-center py-8 gap-3"
             style={{
               borderColor: fileName ? "#7C3AED" : "rgba(124,58,237,0.25)",
@@ -318,7 +320,7 @@ function Notes() {
                 }}
               >
                 <article style={{ fontFamily: "var(--font-body)", color: "var(--text-primary)" }}>
-                  <ReactMarkdown
+                  <ReactMarkdown disallowedElements={["img"]}
                     remarkPlugins={[remarkGfm]}
                     components={{
                       h1: ({ ...props }) => (

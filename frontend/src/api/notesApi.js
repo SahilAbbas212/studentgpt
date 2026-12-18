@@ -14,6 +14,7 @@ export const uploadFile = async (file) => {
     }
   );
 
+  if (response.data.truncated) alert("Only the first 5,000 characters were imported.");
   return response.data;
 };
 
@@ -23,5 +24,6 @@ export const generateNotes = async (text) => {
     { text }
   );
 
+  if (response.data.truncated) alert("Only the first 5,000 characters were imported.");
   return response.data;
 };

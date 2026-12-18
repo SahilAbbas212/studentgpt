@@ -1,27 +1,4 @@
-from passlib.context import CryptContext
-from jose import jwt
-from datetime import datetime, timedelta
+"""Compatibility imports for the shared authentication implementation."""
+from app.api.auth import create_token, hash_password, verify_password
 
-SECRET_KEY = "studentgptsecret"
-
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
-
-def hash_password(password):
-    return pwd_context.hash(password)
-
-def verify_password(plain, hashed):
-    return pwd_context.verify(plain, hashed)
-
-def create_token(data: dict):
-    expire = datetime.utcnow() + timedelta(days=1)
-
-    data.update({"exp": expire})
-
-    return jwt.encode(
-        data,
-        SECRET_KEY,
-        algorithm="HS256"
-    )
+__all__ = ["create_token", "hash_password", "verify_password"]

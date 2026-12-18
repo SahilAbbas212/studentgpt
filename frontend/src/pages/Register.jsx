@@ -32,7 +32,7 @@ function Register() {
       setStep(2);
       startResendCooldown();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to send OTP. Try again.");
+      setError(err.message);
     }
     setLoading(false);
   };
@@ -67,7 +67,7 @@ function Register() {
       setSuccess("Account created successfully!");
       setTimeout(() => navigate("/login"), 1500);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Invalid or expired OTP.");
+      setError(err.message);
     }
     setLoading(false);
   };
@@ -93,7 +93,7 @@ function Register() {
       setOtp("");
       startResendCooldown();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to resend OTP.");
+      setError(err.message);
     }
     setLoading(false);
   };
@@ -145,7 +145,7 @@ function Register() {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Create a password"
+                    minLength={8} maxLength={50} placeholder="Password (8–50 characters)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-4 py-3 pr-12 rounded-xl bg-white/10 text-white border border-white/20 outline-none focus:border-blue-400"
@@ -206,7 +206,7 @@ function Register() {
 
             <form onSubmit={handleVerifyOTP} className="space-y-6">
               {/* 6-digit boxes */}
-              <div className="flex justify-center gap-3">
+              <div className="flex justify-center gap-1 sm:gap-3">
                 {otpDigits.map((digit, i) => (
                   <input
                     key={i}
@@ -217,7 +217,7 @@ function Register() {
                     value={digit}
                     onChange={(e) => handleDigitChange(i, e.target.value)}
                     onKeyDown={(e) => handleDigitKeyDown(i, e)}
-                    className="w-12 h-14 text-center text-2xl font-bold rounded-xl bg-white/10 text-white border border-white/20 outline-none focus:border-blue-400 focus:bg-blue-500/10 transition"
+                    className="w-9 sm:w-12 h-14 text-center text-2xl font-bold rounded-xl bg-white/10 text-white border border-white/20 outline-none focus:border-blue-400 focus:bg-blue-500/10 transition"
                   />
                 ))}
               </div>

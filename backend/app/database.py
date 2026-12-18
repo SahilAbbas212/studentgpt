@@ -1,33 +1,28 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = "sqlite:///./studentgpt.db"
+from app.config import DATABASE_URL
+
+
+def driver_url(url: str) -> str:
+    """Use the installed psycopg2 driver even when SQLAlchemy defaults to psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix) :]
+    return url
+
 
 engine = create_engine(
-    DATABASE_URL,
+    driver_url(DATABASE_URL),
+    pool_pre_ping=True,
     connect_args={"check_same_thread": False}
+    if DATABASE_URL.startswith("sqlite")
+    else {},
 )
-
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
-
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
-# IMPORT MODELS
-
-
-# CREATE TABLES
-Base.metadata.create_all(bind=engine)
 
 def get_db():
-    db = SessionLocal()
-
-    try:
+    with SessionLocal() as db:
         yield db
-
-    finally:
-        db.close()

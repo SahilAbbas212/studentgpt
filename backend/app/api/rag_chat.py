@@ -1,19 +1,22 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.ai.groq_service import generate_notes
 
 router = APIRouter()
 
+
 class ChatRequest(BaseModel):
-    question: str
+    tone: str = Field(default="Academic", max_length=40)
+    length: str = Field(default="Medium", max_length=30)
+    language: str = Field(default="English", max_length=30)
+    question: str = Field(max_length=10000, pattern=r"\S")
+
 
 @router.post("/")
-async def chat(data: ChatRequest):
+def chat(data: ChatRequest):
 
     question = data.question
-
-    context = ""
 
     prompt = f"""
 You are StudentGPT, an intelligent AI study assistant.
@@ -25,7 +28,7 @@ Rules:
 - Use bullet points
 - Use simple explanations
 - Use markdown formatting
-- Keep answers concise
+- Tone: {data.tone}. Length: {data.length}. Language: {data.language}.
 
 Question:
 {question}
@@ -33,6 +36,4 @@ Question:
 
     answer = generate_notes(prompt)
 
-    return {
-        "answer": answer
-    }
+    return {"answer": answer}

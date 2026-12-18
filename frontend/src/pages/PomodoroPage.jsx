@@ -30,7 +30,7 @@ export default function PomodoroPage() {
     breakMinutes, setBreakMinutes,
     timeLeft, setTimeLeft,
     isRunning, mode, task, setTask,
-    sessions, startTimer, pauseTimer, resetTimer,
+    sessions, focusMinutes, startTimer, pauseTimer, resetTimer,
   } = usePomodoro();
 
   const [msgIndex, setMsgIndex] = useState(0);
@@ -52,10 +52,6 @@ export default function PomodoroPage() {
     const secs = timeLeft % 60;
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
-
-  const productivity = sessions > 0
-    ? Math.min(100, Math.round((sessions * studyMinutes) / ((sessions * studyMinutes) + 10) * 100) + 72)
-    : 92;
 
   const isStudy = mode === "Study";
 
@@ -118,7 +114,7 @@ export default function PomodoroPage() {
                   </span>
                 </div>
                 <input
-                  type="range" min={5} max={120} value={studyMinutes}
+                  disabled={isRunning} type="range" min={5} max={120} value={studyMinutes}
                   onChange={(e) => {
                     const v = Number(e.target.value);
                     setStudyMinutes(v);
@@ -140,7 +136,7 @@ export default function PomodoroPage() {
                   </span>
                 </div>
                 <input
-                  type="range" min={1} max={30} value={breakMinutes}
+                  disabled={isRunning} type="range" min={1} max={30} value={breakMinutes}
                   onChange={(e) => {
                     const v = Number(e.target.value);
                     setBreakMinutes(v);
@@ -156,8 +152,8 @@ export default function PomodoroPage() {
             <div className="grid grid-cols-3 gap-3">
               {[
                 { icon: <FaTrophy />, value: sessions, label: "Sessions", color: "text-yellow-500 dark:text-yellow-400" },
-                { icon: <FaClock />, value: `${sessions * studyMinutes}`, label: "Focus Min", color: "text-cyan-600 dark:text-cyan-400" },
-                { icon: <FaFire />, value: `${productivity}%`, label: "Productivity", color: "text-orange-500 dark:text-orange-400" },
+                { icon: <FaClock />, value: `${focusMinutes}`, label: "Focus Min", color: "text-cyan-600 dark:text-cyan-400" },
+                { icon: <FaFire />, value: `${Math.max(0, Math.round(progress))}%`, label: "Progress", color: "text-orange-500 dark:text-orange-400" },
               ].map((s, i) => (
                 <motion.div
                   key={i}
