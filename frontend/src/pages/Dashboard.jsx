@@ -1,303 +1,47 @@
-import DashboardLayout from "../layouts/DashboardLayout";
-import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaArrowRight, FaBookOpen, FaBrain, FaCalendarAlt, FaChartLine, FaClock, FaLayerGroup, FaRobot, FaStickyNote } from "react-icons/fa";
+import DashboardLayout from "../layouts/DashboardLayout";
 import API from "../api/axios";
-import {
-  FaBrain, FaClock, FaFire, FaBolt,
-  FaBook, FaStickyNote, FaRobot, FaCalendarAlt,
-  FaTrophy, FaChartLine, FaStar
-} from "react-icons/fa";
 
-function Dashboard() {
-  const navigate = useNavigate();
-  const [stats, setStats] = useState({
-    total_hours: 0,
-    avg_score: 0,
-    total_quizzes: 0,
-    subject_data: []
-  });
-  const [failed,setFailed] = useState(false);
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [user, setUser] = useState(null);
-  const [timeOfDay, setTimeOfDay] = useState("");
+const tools = [
+  { title: "Smart notes", description: "Turn your material into clear, structured notes.", icon: FaStickyNote, path: "/notes", color: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
+  { title: "Practice quiz", description: "Put your understanding to the test.", icon: FaBookOpen, path: "/quiz", color: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
+  { title: "Flashcards", description: "Review important ideas, one card at a time.", icon: FaLayerGroup, path: "/flashcards", color: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+  { title: "Study assistant", description: "Ask questions and explore difficult concepts.", icon: FaRobot, path: "/chatbot", color: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300" },
+  { title: "Study planner", description: "Create a plan around your available time.", icon: FaCalendarAlt, path: "/timetable", color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
+  { title: "Focus timer", description: "Set aside time for focused study.", icon: FaClock, path: "/pomodoro", color: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
+];
 
-  useEffect(() => {
-    const u = JSON.parse(localStorage.getItem("user") || "{}");
-    setUser(u);
-    const hour = new Date().getHours();
-    if (hour < 12) setTimeOfDay("Good Morning");
-    else if (hour < 17) setTimeOfDay("Good Afternoon");
-    else setTimeOfDay("Good Evening");
-  }, []);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await API.get("/analytics/", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setStats(res.data);
-      } catch (err) {
-        setFailed(true);
-      } finally {
-        setLoadingStats(false);
-      }
-    };
-    fetchStats();
-  }, []);
-
-  const quickActions = [
-    {
-      title: "Generate Notes",
-      subtitle: "AI-powered smart notes",
-      icon: <FaStickyNote />,
-      gradient: "linear-gradient(135deg, #06b6d4, #3b82f6, #6366f1)",
-      glow: "rgba(6,182,212,0.25)",
-      path: "/notes",
-      tag: "POPULAR"
-    },
-    {
-      title: "AI Quiz",
-      subtitle: "Interactive MCQ generation",
-      icon: <FaBook />,
-      gradient: "linear-gradient(135deg, #a855f7, #ec4899, #f43f5e)",
-      glow: "rgba(168,85,247,0.25)",
-      path: "/quiz",
-      tag: "NEW"
-    },
-    {
-      title: "AI Chatbot",
-      subtitle: "Ask anything instantly",
-      icon: <FaRobot />,
-      gradient: "linear-gradient(135deg, #10b981, #06b6d4, #3b82f6)",
-      glow: "rgba(16,185,129,0.25)",
-      path: "/chatbot",
-      tag: "AI"
-    },
-    {
-      title: "Study Planner",
-      subtitle: "Smart AI timetable",
-      icon: <FaCalendarAlt />,
-      gradient: "linear-gradient(135deg, #f97316, #ec4899, #a855f7)",
-      glow: "rgba(249,115,22,0.25)",
-      path: "/timetable",
-      tag: "SMART"
-    }
-  ];
-
-  const statCards = [
-    {
-      icon: <FaClock />,
-      value: failed ? "—" : loadingStats ? "..." : `${stats.total_hours}h`,
-      label: "Study Hours",
-      sub: "Total logged time",
-      color: "text-cyan-500 dark:text-cyan-400",
-      bg: "bg-cyan-50 dark:bg-cyan-500/10",
-      border: "border-cyan-200 dark:border-cyan-500/20",
-      dot: "bg-cyan-500",
-    },
-    {
-      icon: <FaBrain />,
-      value: failed ? "—" : loadingStats ? "..." : `${stats.avg_score}%`,
-      label: "Avg Quiz Score",
-      sub: "Performance rating",
-      color: "text-purple-500 dark:text-purple-400",
-      bg: "bg-purple-50 dark:bg-purple-500/10",
-      border: "border-purple-200 dark:border-purple-500/20",
-      dot: "bg-purple-500",
-    },
-    {
-      icon: <FaFire />,
-      value: failed ? "—" : loadingStats ? "..." : stats.total_quizzes,
-      label: "Quizzes Taken",
-      sub: "Completed sessions",
-      color: "text-pink-500 dark:text-pink-400",
-      bg: "bg-pink-50 dark:bg-pink-500/10",
-      border: "border-pink-200 dark:border-pink-500/20",
-      dot: "bg-pink-500",
-    },
-    {
-      icon: <FaBolt />,
-      value: failed ? "—" : loadingStats ? "..." : stats.subject_data?.length || 0,
-      label: "Subjects Studied",
-      sub: "Unique subjects",
-      color: "text-amber-500 dark:text-amber-400",
-      bg: "bg-amber-50 dark:bg-amber-500/10",
-      border: "border-amber-200 dark:border-amber-500/20",
-      dot: "bg-amber-500",
-    }
-  ];
-
-  const getInsights = () => {
-    const insights = [];
-    if (failed || loadingStats) return [];
-    if (stats.avg_score >= 80) {
-      insights.push({ icon: "🏆", color: "text-cyan-600 dark:text-cyan-400", bg: "bg-cyan-50 dark:bg-cyan-500/10", border: "border-cyan-200 dark:border-cyan-500/20", text: `Great job! Your avg quiz score is ${stats.avg_score}%`, label: "Performance" });
-    } else if (stats.avg_score > 0) {
-      insights.push({ icon: "📈", color: "text-cyan-600 dark:text-cyan-400", bg: "bg-cyan-50 dark:bg-cyan-500/10", border: "border-cyan-200 dark:border-cyan-500/20", text: `Avg quiz score is ${stats.avg_score}% — keep practicing!`, label: "Performance" });
-    } else {
-      insights.push({ icon: "✅", color: "text-cyan-600 dark:text-cyan-400", bg: "bg-cyan-50 dark:bg-cyan-500/10", border: "border-cyan-200 dark:border-cyan-500/20", text: "Take a quiz to start tracking your performance.", label: "Performance" });
-    }
-    if (stats.total_hours >= 5) {
-      insights.push({ icon: "⏱️", color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/10", border: "border-purple-200 dark:border-purple-500/20", text: `You've studied ${stats.total_hours}h total — great consistency!`, label: "Study Time" });
-    } else {
-      insights.push({ icon: "⏱️", color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/10", border: "border-purple-200 dark:border-purple-500/20", text: `You've logged ${stats.total_hours}h — try to study more daily.`, label: "Study Time" });
-    }
-    if (stats.total_quizzes >= 3) {
-      insights.push({ icon: "🔥", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", border: "border-emerald-200 dark:border-emerald-500/20", text: `${stats.total_quizzes} quizzes completed — you're on a roll!`, label: "Quiz Activity" });
-    } else {
-      insights.push({ icon: "📝", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", border: "border-emerald-200 dark:border-emerald-500/20", text: `You've taken ${stats.total_quizzes} quiz${stats.total_quizzes !== 1 ? "es" : ""} — try more!`, label: "Quiz Activity" });
-    }
-    return insights;
-  };
-
-  return (
-    <DashboardLayout>
-      {failed && <p role="alert">Analytics unavailable. Refresh to retry.</p>}
-      <div className="px-3 sm:px-6 py-4 sm:py-8 max-w-7xl mx-auto w-full">
-
-        {/* HERO */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 sm:mb-10 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 shadow-sm"
-        >
-          <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600" />
-          <div className="absolute top-0 right-0 w-40 sm:w-64 h-40 sm:h-64 bg-cyan-500/5 dark:bg-cyan-500/10 blur-[80px] rounded-full pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-40 sm:w-64 h-40 sm:h-64 bg-purple-500/5 dark:bg-purple-500/10 blur-[80px] rounded-full pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-[10px] sm:text-xs font-black tracking-widest mb-3 sm:mb-4">
-                <div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" />
-                AI PRODUCTIVITY SYSTEM ACTIVE
-              </div>
-              <h1 className="text-2xl sm:text-4xl md:text-5xl font-black mb-2 bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 text-transparent bg-clip-text">
-                {timeOfDay} 👋
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base">
-                {user?.name || user?.email || "Student"} — Your AI academic OS is ready.
-              </p>
-            </div>
-
-            <div className="flex gap-2 sm:gap-4 flex-wrap">
-              {[
-                { icon: <FaTrophy />, value: `${stats.avg_score}%`, label: "Score", color: "text-yellow-500" },
-                { icon: <FaChartLine />, value: `${stats.total_hours}h`, label: "Studied", color: "text-cyan-500" },
-                { icon: <FaStar />, value: stats.total_quizzes, label: "Quizzes", color: "text-purple-500" },
-              ].map((s, i) => (
-                <div key={i} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                  <span className={`text-base sm:text-lg ${s.color}`}>{s.icon}</span>
-                  <div>
-                    <div className="font-black text-slate-900 dark:text-white text-base sm:text-lg leading-none">{failed ? "—" : loadingStats ? "..." : s.value}</div>
-                    <div className="text-slate-400 text-[10px] sm:text-xs mt-0.5">{s.label}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* STAT CARDS */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-10">
-          {statCards.map((card, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08 }}
-              whileHover={{ y: -4, scale: 1.02 }}
-              className={`p-4 sm:p-5 rounded-xl sm:rounded-2xl border ${card.bg} ${card.border} shadow-sm relative overflow-hidden`}
-            >
-              <div className="flex items-center justify-between mb-3 sm:mb-4">
-                <span className={`text-xl sm:text-2xl ${card.color}`}>{card.icon}</span>
-                <div className={`w-2 h-2 rounded-full ${card.dot} animate-pulse`} />
-              </div>
-              <h2 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1">
-                {card.value}
-              </h2>
-              <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">{card.label}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 hidden sm:block">{card.sub}</p>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* QUICK ACTIONS */}
-        <div className="mb-6 sm:mb-10">
-          <div className="flex items-center gap-2 mb-4 sm:mb-5">
-            <span className="text-amber-500">⚡</span>
-            <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white">Quick Actions</h2>
-            <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] sm:text-xs font-black">
-              4 TOOLS
-            </span>
-          </div>
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            {quickActions.map((item, i) => (
-              <motion.button
-                key={i}
-                onClick={() => navigate(item.path)}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + i * 0.08 }}
-                whileHover={{ y: -6, scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative overflow-hidden p-4 sm:p-5 rounded-xl sm:rounded-2xl text-left cursor-pointer w-full"
-                style={{ background: item.gradient, boxShadow: `0 8px 32px ${item.glow}` }}
-              >
-                <div className="absolute inset-0 bg-black/10 dark:bg-black/20" />
-                <div className="absolute top-2 right-2 sm:top-3 sm:right-3 px-1.5 sm:px-2 py-0.5 rounded-full bg-white/20 text-white text-[8px] sm:text-[10px] font-black tracking-wider">
-                  {item.tag}
-                </div>
-                <div className="relative z-10">
-                  <div className="text-xl sm:text-2xl text-white mb-2 sm:mb-4 drop-shadow">{item.icon}</div>
-                  <h3 className="text-sm sm:text-base font-black text-white mb-0.5 sm:mb-1">{item.title}</h3>
-                  <p className="text-[10px] sm:text-xs text-white/75 hidden sm:block">{item.subtitle}</p>
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-
-        {/* AI INSIGHTS */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="rounded-xl sm:rounded-2xl p-4 sm:p-6 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-indigo-500/15 shadow-sm"
-        >
-          <div className="flex items-center gap-2 mb-4 sm:mb-6">
-            <span>🧠</span>
-            <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white">Study insights</h2>
-            <span className="ml-2 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-[10px] sm:text-xs font-black">
-              SUMMARY
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            {getInsights().map((insight, i) => (
-              <motion.div
-                key={i}
-                whileHover={{ scale: 1.02, y: -2 }}
-                className={`p-4 sm:p-5 rounded-xl border ${insight.bg} ${insight.border} relative overflow-hidden`}
-              >
-                <div className={`text-[10px] sm:text-xs font-black tracking-widest mb-2 ${insight.color}`}>
-                  {insight.label}
-                </div>
-                <div className="flex items-start gap-2 sm:gap-3">
-                  <span className="text-xl sm:text-2xl">{insight.icon}</span>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 font-medium">
-                    {insight.text}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-      </div>
-    </DashboardLayout>
-  );
+function getName() {
+  try { const user = JSON.parse(localStorage.getItem("user") || "{}"); return user?.name?.trim().split(/\s+/)[0] || "there"; } catch { return "there"; }
 }
 
-export default Dashboard;
+export default function Dashboard() {
+  const [stats, setStats] = useState(null);
+  const [status, setStatus] = useState("loading");
+  useEffect(() => {
+    let active = true;
+    API.get("/analytics/").then(({ data }) => { if (active) { setStats(data); setStatus("ready"); } }).catch(() => { if (active) setStatus("error"); });
+    return () => { active = false; };
+  }, []);
+  const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
+  const metrics = [
+    { label: "Study time", value: `${stats?.total_hours ?? 0}h`, icon: FaClock, detail: "Total recorded" },
+    { label: "Quizzes completed", value: stats?.total_quizzes ?? 0, icon: FaBookOpen, detail: "Practice sessions" },
+    { label: "Average score", value: `${stats?.avg_score ?? 0}%`, icon: FaChartLine, detail: "Across your quizzes" },
+    { label: "Subjects", value: stats?.subject_data?.length ?? 0, icon: FaBrain, detail: "Tracked subjects" },
+  ];
+  return <DashboardLayout><div className="mx-auto max-w-[1400px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10">
+    <section className="relative overflow-hidden rounded-[28px] bg-[#171e49] px-6 py-9 text-white sm:px-10 sm:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 h-80 w-80 rounded-full border-[45px] border-indigo-400/10" /><div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-24 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
+      <div className="relative max-w-2xl"><p className="mb-4 text-xs font-bold uppercase tracking-[.2em] text-indigo-200">Your space to learn</p><h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{greeting}, {getName()}.</h1><p className="mt-4 max-w-lg text-sm leading-7 text-indigo-100/80 sm:text-base">A little progress adds up. Pick up where you left off, explore an idea, or make a plan for your next study session.</p><div className="mt-7 flex flex-wrap gap-3"><Link to="/notes" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-950 transition hover:bg-indigo-50">Start with notes <FaArrowRight aria-hidden="true" /></Link><Link to="/timetable" className="inline-flex items-center rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Plan my study</Link></div></div>
+    </section>
+    <section className="mt-9" aria-labelledby="progress-heading"><div className="mb-4 flex flex-wrap items-end justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-indigo-500">Your progress</p><h2 id="progress-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-900 dark:text-white">The bigger picture</h2></div><Link to="/analytics" className="text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">View analytics →</Link></div>
+      {status === "error" && <p role="status" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">Your analytics could not be loaded. Refresh the page to try again.</p>}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{metrics.map(({label,value,icon:Icon,detail}) => <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-slate-500 sm:text-sm dark:text-slate-400">{label}</p><Icon className="text-indigo-400" aria-hidden="true" /></div><p className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{status === "loading" ? "…" : status === "error" ? "—" : value}</p><p className="mt-1 text-xs text-slate-400">{detail}</p></div>)}</div>
+    </section>
+    <section className="mt-10" aria-labelledby="tools-heading"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.18em] text-indigo-500">Made for your studies</p><h2 id="tools-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-900 dark:text-white">Quick Actions</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Everything you need to move from learning to understanding.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{tools.map(({title,description,icon:Icon,path,color}) => <Link key={path} to={path} className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-950/5 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-indigo-500/40"><div className="flex items-center justify-between"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}><Icon aria-hidden="true" /></span><FaArrowRight className="text-xs text-slate-300 transition group-hover:translate-x-1 group-hover:text-indigo-500" aria-hidden="true" /></div><h3 className="mt-5 font-bold text-slate-900 dark:text-white">{title}</h3><p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{description}</p></Link>)}</div></section>
+    <p className="mt-8 text-xs leading-5 text-slate-400">AI-generated content can make mistakes. Review important information against your course materials.</p>
+  </div></DashboardLayout>;
+}
