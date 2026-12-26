@@ -14,6 +14,11 @@
 
 This repository contains the source code for **StudentGPT**, the most advanced AI academic productivity system. Built for students who refuse to be average, this full-stack application combines machine learning with seamless UX to supercharge studying, planning, and note-taking.
 
+
+## Further resources for students
+
+Planning to study abroad? [FullyFundedHub](https://fullyfundedhub.com/) is a separate student-built project for exploring international scholarships, comparing funding and checking application deadlines. Its [scholarship field guides](https://fullyfundedhub.com/guides) help applicants review eligibility and costs before applying.
+
 ---
 
 ## 📸 Platform Previews
